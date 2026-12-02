@@ -217,6 +217,7 @@
   "restartBody": "Your current game is kept as a saved copy. Level, coins and animals go back to the start.",
   "restarted": "Started a new farm",
   "gameDataExplain": "The game is saved on this device only. Export a backup file before switching devices.",
+  "gameDataExplainWeb": "The web version is saved in this browser only. It is not shared with other devices or browsers and is lost if you clear browser data, so export a backup file.",
   "archiveExplain": "Your records from the 1.x farm manager are kept. Export them as a backup file to open in version 1.7.",
   "exportArchive": "Export old records",
   "creditLine": "My Farm · a cozy idle farming game",

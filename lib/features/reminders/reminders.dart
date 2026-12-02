@@ -171,6 +171,9 @@ class ReminderController extends ChangeNotifier {
   int _seenRevision = -1;
   Future<void> _queue = Future.value();
 
+  /// 플랫폼 초기화에 성공했는지. 실패하면 다음 예약(행동·설정 변경·앱 재개) 때 다시 시도한다.
+  bool _platformReady = false;
+
   Future<void> init() async {
     try {
       settings = ReminderSettings.fromJson(jsonDecode(await storage.readMeta(metaKey) ?? 'null'));
@@ -179,16 +182,22 @@ class ReminderController extends ChangeNotifier {
     }
     _seenRevision = store.revision;
     store.addListener(_onStoreChanged);
+    await sync();
+  }
+
+  /// 초기화하지 못한 플러그인으로는 예약·취소를 하지 않는다. 실패하면 원인을 남기고 false.
+  /// 알림만 못 쓸 뿐 앱은 계속 쓸 수 있다. 설정 카드에 원인을 보여 준다.
+  Future<bool> _ensurePlatform() async {
+    if (_platformReady) return true;
     try {
       await platform.init(appName: localizations().appTitle);
+      _platformReady = true;
+      return true;
     } catch (e) {
-      // 알림만 못 쓸 뿐 앱은 계속 쓸 수 있다. 설정 카드에 원인을 보여 준다.
       debugPrint('Could not initialize reminders: $e');
       lastError = e;
-      notifyListeners();
-      return;
+      return false;
     }
-    await sync();
   }
 
   /// 매초 시계(tick)는 예정 시각을 바꾸지 않으므로 무시하고, [GameStore.revision]이 바뀌었을 때만 다시 계산한다.
@@ -224,6 +233,10 @@ class ReminderController extends ChangeNotifier {
 
   Future<void> _sync() async {
     _pending?.cancel();
+    if (!await _ensurePlatform()) {
+      notifyListeners();
+      return;
+    }
     try {
       if (!settings.enabled) {
         await platform.cancelScheduled();

@@ -20,8 +20,19 @@ class FakeReminderPlatform implements ReminderPlatform {
 
   String? appName;
 
+  /// 이만큼 init이 실패한 뒤 성공한다.
+  int initFailures = 0;
+  int initCalls = 0;
+
   @override
-  Future<void> init({required String appName}) async => this.appName = appName;
+  Future<void> init({required String appName}) async {
+    initCalls++;
+    if (initFailures > 0) {
+      initFailures--;
+      throw StateError('init failed');
+    }
+    this.appName = appName;
+  }
 
   @override
   Future<bool> requestPermission() async => grant;
@@ -269,6 +280,24 @@ void main() {
       platform.failWith = null;
       await c.sync();
       expect(c.lastError, isNull);
+    });
+
+    test('알림 초기화에 실패하면 예약하지 않고, 다음 예약 때 다시 초기화한다', () async {
+      await storage.writeMeta(ReminderController.metaKey, '{"enabled":true}');
+      platform.initFailures = 1;
+      final c = await controller();
+      expect(c.lastError, isA<StateError>());
+      expect(platform.replaceCalls, 0, reason: '초기화하지 못한 플러그인으로는 예약하지 않는다');
+
+      // 행동·앱 재개처럼 다시 예약할 때 초기화부터 다시 한다.
+      await c.sync();
+      expect(platform.initCalls, 2);
+      expect(c.lastError, isNull);
+      expect(platform.scheduled, isNotEmpty);
+
+      // 한 번 성공하면 다시 초기화하지 않는다.
+      await c.sync();
+      expect(platform.initCalls, 2);
     });
   });
 }
