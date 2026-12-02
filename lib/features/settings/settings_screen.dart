@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../core/layout.dart';
@@ -110,7 +111,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(l.gameDataExplain, style: AppText.caption),
+                // 웹은 localStorage에 저장되어 기기가 아니라 브라우저 단위로 남는다.
+                Text(kIsWeb ? l.gameDataExplainWeb : l.gameDataExplain, style: AppText.caption),
                 const SizedBox(height: 8),
                 Text(
                   store.lastBackupAt == null
